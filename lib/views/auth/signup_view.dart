@@ -6,21 +6,12 @@ import '../../controllers/user_controller.dart';
 import '../../core/constants/app_routes.dart';
 import '../../core/services/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/app_size.dart';
+import '../../core/utils/media_query_helper.dart';
 import '../../core/utils/ui_helper.dart';
 import '../../core/validators/validators.dart';
 import '../../models/user_model.dart';
 
-/// Sign Up registration screen (View).
-///
-/// Designed with reference to SmartAttend layout structure:
-/// - Centered AppBar
-/// - SingleChildScrollView with keyboardDismissBehavior
-/// - Standardized input fields with prefix icons and password visibility toggles
-/// - Primary Create Account button with loading state
-/// - OR divider & Google SSO button
-/// - Synchronized SharedPreferences session logic
-/// - WorkBridge theme colors, validators, and Firebase backend
+/// Account registration screen supporting Customer, Service Provider, and Admin roles.
 class SignUpView extends StatefulWidget {
   const SignUpView({super.key});
 
@@ -124,8 +115,8 @@ class _SignUpViewState extends State<SignUpView> {
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = AppSize.width(context);
-    final double screenHeight = AppSize.height(context);
+    final double screenWidth = context.screenWidth;
+    final double screenHeight = context.screenHeight;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,

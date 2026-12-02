@@ -7,23 +7,12 @@ import '../../core/constants/app_routes.dart';
 import '../../core/exceptions/app_exception.dart';
 import '../../core/services/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/app_size.dart';
+import '../../core/utils/media_query_helper.dart';
 import '../../core/utils/ui_helper.dart';
 import '../../core/validators/validators.dart';
 import '../../models/user_model.dart';
 
-/// Login screen (View).
-///
-/// Designed with reference to SmartAttend layout structure:
-/// - Centered AppBar
-/// - LayoutBuilder + SingleChildScrollView with keyboardDismissBehavior
-/// - ConstrainedBox & IntrinsicHeight with AutofillGroup
-/// - Email & Password inputs with prefix icons & password toggle
-/// - Auxiliary options: OTP / Forgot Password
-/// - Primary Login button with loading state
-/// - OR divider & Google SSO button
-/// - Synchronized SharedPreferences session logic
-/// - WorkBridge theme colors and branding
+/// Email/password login screen with role-based routing.
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
 
@@ -131,8 +120,8 @@ class _LoginViewState extends State<LoginView> {
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = AppSize.width(context);
-    final double screenHeight = AppSize.height(context);
+    final double screenWidth = context.screenWidth;
+    final double screenHeight = context.screenHeight;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,

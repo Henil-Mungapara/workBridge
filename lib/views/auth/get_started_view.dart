@@ -2,23 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_routes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/app_size.dart';
+import '../../core/utils/media_query_helper.dart';
 import '../../core/utils/ui_helper.dart';
 
-/// Get Started onboarding screen (View).
-///
-/// Designed with reference to SmartAttend layout structure:
-/// - Proportional AppSize responsive measurements
-/// - Top section with centered animation container, title, and descriptive subtitle
-/// - Full-width rounded bottom action button
-/// - WorkBridge theme colors and branding
+/// Onboarding welcome screen introducing WorkBridge.
 class GetStartedView extends StatelessWidget {
   const GetStartedView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = AppSize.width(context);
-    final double screenHeight = AppSize.height(context);
+    final double screenWidth = context.screenWidth;
+    final double screenHeight = context.screenHeight;
 
     return Scaffold(
       backgroundColor: AppColors.background,

@@ -17,11 +17,9 @@ import '../../models/service_category_model.dart';
 import '../../models/service_request_model.dart';
 import '../../models/user_model.dart';
 import '../tracking/live_tracking_map_view.dart';
+import 'widgets/provider_dashboard_cards.dart';
 
-/// Service Provider Dashboard Screen (View).
-/// Features real-time Firestore synchronization, atomic concurrency handling
-/// (5-provider race condition prevention), live incoming requests feed,
-/// and re-opening of jobs upon provider cancellation.
+/// Service Provider Dashboard handling live incoming requests, active gigs, and status toggles.
 class ProviderDashboardView extends StatefulWidget {
   const ProviderDashboardView({super.key});
 
@@ -52,11 +50,11 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
   }
 
   Future<void> _handleAcceptRequest(ServiceRequestModel request, UserModel provider) async {
-    // 1. Mandatory Location Permission Enforcement for Provider
     final hasLocation = await LocationService().checkAndEnforceLocationPermission(
       context: context,
       roleTitle: 'Service Provider',
-      actionReason: 'accept this gig, capture your starting location, and provide live customer tracking',
+      actionReason:
+          'accept this gig, capture your starting location, and provide live customer tracking',
     );
 
     if (!hasLocation) {
@@ -70,7 +68,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
       return;
     }
 
-    // 2. Capture Starting Location
     AppLocationData startLocation;
     try {
       startLocation = await LocationService().getCurrentLocation();
@@ -280,6 +277,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
         }
       }
     }
+    reasonController.dispose();
   }
 
   Future<void> _handleMarkArrived(ServiceRequestModel gig) async {
@@ -411,7 +409,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
         UiHelper.showSnackBar(
           context,
           'Trip started! Status set to "I Am Coming". Customer is now live-tracking you.',
-          isError: false,
         );
       }
     } catch (e) {
@@ -431,17 +428,14 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
         effectiveUid = FirebaseAuth.instance.currentUser?.uid ?? '';
       } catch (_) {}
     }
-    final effectiveUser = (user.uid.isEmpty && effectiveUid.isNotEmpty)
-        ? user.copyWith(uid: effectiveUid)
-        : user;
+    final effectiveUser =
+        (user.uid.isEmpty && effectiveUid.isNotEmpty) ? user.copyWith(uid: effectiveUid) : user;
 
     final String displayName =
         userController.userName.isNotEmpty ? userController.userName : 'Service Provider';
-    final String initialLetter =
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P';
-    final List<String> rawAssigned = userController.userCategories.isNotEmpty
-        ? userController.userCategories
-        : const ['Electrical'];
+    final String initialLetter = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P';
+    final List<String> rawAssigned =
+        userController.userCategories.isNotEmpty ? userController.userCategories : const ['Electrical'];
     final assignedCategories = ServiceCategory.filterAssigned(rawAssigned);
 
     return Scaffold(
@@ -453,9 +447,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
         title: Row(
           children: [
             GestureDetector(
-              onTap: () {
-                Navigator.of(context).pushNamed(AppRoutes.providerProfile);
-              },
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.providerProfile),
               child: CircleAvatar(
                 radius: context.widthPct(0.048),
                 backgroundColor: AppColors.card,
@@ -495,18 +487,14 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
           ],
         ),
         actions: [
-          // Online / Offline Status Toggle
           Container(
             margin: EdgeInsets.symmetric(vertical: context.heightPct(0.012)),
-            padding: EdgeInsets.symmetric(
-              horizontal: context.widthPct(0.025),
-            ),
+            padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.025)),
             decoration: BoxDecoration(
               color: AppColors.card.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
               border: Border.all(
                 color: _isOnline ? AppColors.success : AppColors.card.withValues(alpha: 0.3),
-                width: 1,
               ),
             ),
             child: Row(
@@ -521,8 +509,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                 Text(
                   _isOnline ? 'Online' : 'Offline',
                   style: TextStyle(
-                    color:
-                        _isOnline ? AppColors.success : AppColors.card.withValues(alpha: 0.8),
+                    color: _isOnline ? AppColors.success : AppColors.card.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w700,
                     fontSize: context.respFont(11),
                   ),
@@ -537,9 +524,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
           ),
           IconButton(
             icon: const Icon(Icons.person_outline_rounded, color: AppColors.card),
-            onPressed: () {
-              Navigator.of(context).pushNamed(AppRoutes.providerProfile);
-            },
+            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.providerProfile),
           ),
           UiHelper.horizontalSpace(context, 0.015),
         ],
@@ -585,8 +570,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
     );
   }
 
-  // ── Tab 0: Dashboard Home ──────────────────────────────────────────────────
-
   Widget _buildDashboardHome(
     UserModel user,
     String displayName,
@@ -601,7 +584,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Provider Hero Card
           Container(
             width: context.widthPct(0.91),
             padding: EdgeInsets.all(context.widthPct(0.045)),
@@ -687,10 +669,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
               ],
             ),
           ),
-
           UiHelper.verticalSpace(context, 0.025),
-
-          // Dynamic KPI Metric Cards backed by Firestore
           StreamBuilder<List<ServiceRequestModel>>(
             stream: _requestService.streamProviderActiveJobs(user.uid),
             builder: (context, activeSnapshot) {
@@ -700,12 +679,12 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                 stream: _requestService.streamProviderCompletedJobs(user.uid),
                 builder: (context, completedSnapshot) {
                   final completedJobs = completedSnapshot.data ?? [];
-                  final totalEarnings = completedJobs.fold<double>(
-                      0.0, (sum, j) => sum + j.estimatedAmount);
+                  final totalEarnings =
+                      completedJobs.fold<double>(0.0, (sum, j) => sum + j.estimatedAmount);
 
                   return Column(
                     children: [
-                      if (activeJobs.isNotEmpty) ...[
+                      if (activeJobs.isNotEmpty)
                         InkWell(
                           onTap: () => setState(() => _currentIndex = 1),
                           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -731,7 +710,8 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                                     color: AppColors.accent,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 20),
+                                  child:
+                                      const Icon(Icons.handyman_rounded, color: Colors.white, size: 20),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -755,31 +735,26 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.accent),
+                                const Icon(Icons.arrow_forward_ios_rounded,
+                                    size: 14, color: AppColors.accent),
                               ],
                             ),
                           ),
                         ),
-                      ],
-                      // KPI Metric Cards - Row 1
                       Row(
                         children: [
                           Expanded(
-                            child: _buildKpiCard(
-                              context,
+                            child: ProviderKpiCard(
                               title: 'Active Gigs',
                               value: '${activeJobs.length} Ongoing',
                               icon: Icons.assignment_turned_in_rounded,
                               iconColor: AppColors.accent,
-                              onTap: () {
-                                setState(() => _currentIndex = 1);
-                              },
+                              onTap: () => setState(() => _currentIndex = 1),
                             ),
                           ),
                           UiHelper.horizontalSpace(context, 0.03),
                           Expanded(
-                            child: _buildKpiCard(
-                              context,
+                            child: ProviderKpiCard(
                               title: 'Total Earnings',
                               value: '${AppCurrency.symbol}${totalEarnings.toStringAsFixed(0)}',
                               icon: AppCurrency.icon,
@@ -788,15 +763,11 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                           ),
                         ],
                       ),
-
                       UiHelper.verticalSpace(context, 0.015),
-
-                      // KPI Metric Cards - Row 2
                       Row(
                         children: [
                           Expanded(
-                            child: _buildKpiCard(
-                              context,
+                            child: ProviderKpiCard(
                               title: 'Completed Jobs',
                               value: '${completedJobs.length} Tasks',
                               icon: Icons.check_circle_rounded,
@@ -804,9 +775,8 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                             ),
                           ),
                           UiHelper.horizontalSpace(context, 0.03),
-                          Expanded(
-                            child: _buildKpiCard(
-                              context,
+                          const Expanded(
+                            child: ProviderKpiCard(
                               title: 'Acceptance Rate',
                               value: '98.5%',
                               icon: Icons.trending_up_rounded,
@@ -821,10 +791,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
               );
             },
           ),
-
           UiHelper.verticalSpace(context, 0.025),
-
-          // My Assigned Categories
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -857,9 +824,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
               ),
             ],
           ),
-
           UiHelper.verticalSpace(context, 0.012),
-
           if (assignedCategories.isEmpty)
             Container(
               width: context.widthPct(0.91),
@@ -941,7 +906,8 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.check_circle_rounded, size: 11, color: AppColors.success),
+                                      const Icon(Icons.check_circle_rounded,
+                                          size: 11, color: AppColors.success),
                                       const SizedBox(width: 3),
                                       Text(
                                         'Active',
@@ -974,10 +940,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                 );
               },
             ),
-
           UiHelper.verticalSpace(context, 0.025),
-
-          // Incoming Service Requests Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -994,19 +957,16 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
               ),
               TextButton(
                 onPressed: () => setState(() => _currentIndex = 2),
-                child: const Text('View All', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.accent)),
+                child: const Text(
+                  'View All',
+                  style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.accent),
+                ),
               ),
             ],
           ),
-
           UiHelper.verticalSpace(context, 0.01),
-
-          // Live Incoming Requests Stream (Limit to first 3 in dashboard home)
           _buildLiveIncomingRequestsStream(user, rawAssigned, limit: 3),
-
           UiHelper.verticalSpace(context, 0.025),
-
-          // Profile Shortcut Banner
           UiHelper.customCard(
             context: context,
             widthFraction: 0.91,
@@ -1019,10 +979,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                     color: AppColors.accentLight,
                     borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
                   ),
-                  child: const Icon(
-                    Icons.badge_rounded,
-                    color: AppColors.accent,
-                  ),
+                  child: const Icon(Icons.badge_rounded, color: AppColors.accent),
                 ),
                 UiHelper.horizontalSpace(context, 0.03),
                 Expanded(
@@ -1053,21 +1010,16 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                     size: 16,
                     color: AppColors.secondaryText,
                   ),
-                  onPressed: () {
-                    Navigator.of(context).pushNamed(AppRoutes.providerProfile);
-                  },
+                  onPressed: () => Navigator.of(context).pushNamed(AppRoutes.providerProfile),
                 ),
               ],
             ),
           ),
-
           UiHelper.verticalSpace(context, 0.02),
         ],
       ),
     );
   }
-
-  // ── Tab 1: My Active Gigs Tab ──────────────────────────────────────────────
 
   Widget _buildActiveGigsTab(UserModel user) {
     return StreamBuilder<List<ServiceRequestModel>>(
@@ -1078,7 +1030,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
         }
 
         final gigs = snapshot.data ?? [];
-
         if (gigs.isEmpty) {
           return Center(
             child: Padding(
@@ -1128,288 +1079,18 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
           separatorBuilder: (_, __) => const SizedBox(height: 14),
           itemBuilder: (context, index) {
             final gig = gigs[index];
-            return _buildActiveGigCard(gig, user.uid);
+            return ProviderActiveGigCard(
+              gig: gig,
+              onCancel: () => _handleCancelAcceptedGig(gig, user.uid),
+              onStartJob: () => _handleStartJob(gig),
+              onMarkArrived: () => _handleMarkArrived(gig),
+              onCompleteJob: () => _handleCompleteGig(gig),
+            );
           },
         );
       },
     );
   }
-
-  Widget _buildActiveGigCard(ServiceRequestModel gig, String providerId) {
-    final bool isInProgress = gig.status == RequestStatus.inProgress;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: isInProgress ? AppColors.accent : AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x060F172A),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  gig.serviceTitle,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Text(
-                '${AppCurrency.symbol}${gig.estimatedAmount.toStringAsFixed(0)}',
-                style: AppTextStyles.titleMedium.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Client: ${gig.customerName} • ${gig.customerPhone}',
-            style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: AppColors.secondaryText),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  gig.customerAddress,
-                  style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          if (gig.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              gig.description,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.mainText),
-            ),
-          ],
-          const SizedBox(height: 10),
-
-          // Start & End Location Trail Display
-          if (gig.providerStartLocation != null || gig.providerEndLocation != null) ...[
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (gig.providerStartLocation != null)
-                    Row(
-                      children: [
-                        const Icon(Icons.trip_origin_rounded, size: 14, color: AppColors.accent),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Start Location: ${gig.providerStartLocation!['address'] ?? gig.providerStartLocation!['city'] ?? "Recorded"}',
-                            style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.mainText),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  if (gig.providerEndLocation != null) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.sports_score_rounded, size: 14, color: AppColors.primary),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'End Location: ${gig.providerEndLocation!['address'] ?? gig.providerEndLocation!['city'] ?? "Recorded"}',
-                            style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.primary),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-
-          // Live Route & Map Navigation Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(Icons.navigation_rounded, size: 16, color: AppColors.accent),
-              label: const Text(
-                'Live Route & Tracking Map',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              onPressed: () {
-                LiveTrackingMapView.open(
-                  context: context,
-                  request: gig,
-                  isProviderView: true,
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Dynamic Tracking Status Badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: gig.trackingStatus == TrackingState.arrived
-                  ? AppColors.success.withValues(alpha: 0.15)
-                  : gig.trackingStatus == TrackingState.enRoute
-                      ? AppColors.warning.withValues(alpha: 0.15)
-                      : AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: gig.trackingStatus == TrackingState.arrived
-                    ? AppColors.success.withValues(alpha: 0.4)
-                    : gig.trackingStatus == TrackingState.enRoute
-                        ? AppColors.warning.withValues(alpha: 0.4)
-                        : AppColors.primary.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  gig.trackingStatus == TrackingState.arrived
-                      ? Icons.pin_drop_rounded
-                      : gig.trackingStatus == TrackingState.enRoute
-                          ? Icons.navigation_rounded
-                          : Icons.check_circle_outline_rounded,
-                  size: 13,
-                  color: gig.trackingStatus == TrackingState.arrived
-                      ? AppColors.success
-                      : gig.trackingStatus == TrackingState.enRoute
-                          ? AppColors.warning
-                          : AppColors.primary,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  gig.trackingStatus == TrackingState.arrived
-                      ? 'Status: Arrived at Client Location'
-                      : gig.trackingStatus == TrackingState.enRoute
-                          ? 'Status: En Route (I Am Coming)'
-                          : 'Status: Accepted (Ready to Start)',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: gig.trackingStatus == TrackingState.arrived
-                        ? AppColors.success
-                        : gig.trackingStatus == TrackingState.enRoute
-                            ? AppColors.warning
-                            : AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Actions Row with Wrap to prevent screen overflow
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              // Cancel Gig (re-opens for other providers!)
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                onPressed: () => _handleCancelAcceptedGig(gig, providerId),
-                child: const Text('Cancel Gig'),
-              ),
-              if (!isInProgress)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0284C7),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _handleStartJob(gig),
-                  icon: const Icon(Icons.directions_run_rounded, size: 16),
-                  label: const Text('I Am Coming'),
-                )
-              else if (gig.trackingStatus == TrackingState.enRoute) ...[
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD97706),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _handleMarkArrived(gig),
-                  icon: const Icon(Icons.pin_drop_rounded, size: 16),
-                  label: const Text('I Have Arrived'),
-                ),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _handleCompleteGig(gig),
-                  icon: const Icon(Icons.check_circle_rounded, size: 16),
-                  label: const Text('Done'),
-                ),
-              ] else ...[
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _handleCompleteGig(gig),
-                  icon: const Icon(Icons.check_circle_rounded, size: 16),
-                  label: const Text('Done (Complete Gig)'),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── Tab 2: Incoming Requests Full Tab ──────────────────────────────────────
 
   Widget _buildRequestsTab(UserModel user, List<String> rawAssigned) {
     final bool isAll = _selectedRequestsFilter == 'all';
@@ -1417,7 +1098,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
 
     return Column(
       children: [
-        // Tab Header & Category Filter Bar
         Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(
@@ -1489,27 +1169,26 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _buildRequestsFilterChip(
+                    ProviderFilterChip(
                       label: 'All Requests',
                       icon: Icons.all_inclusive_rounded,
                       isSelected: isAll,
                       onTap: () => setState(() => _selectedRequestsFilter = 'all'),
                     ),
                     const SizedBox(width: 8),
-                    _buildRequestsFilterChip(
+                    ProviderFilterChip(
                       label: 'My Specialties',
                       icon: Icons.star_rounded,
                       isSelected: isSpecialty,
                       onTap: () => setState(() => _selectedRequestsFilter = 'specialty'),
                     ),
                     ...ServiceCategory.all8Categories.map((cat) {
-                      final isSelected = _selectedRequestsFilter == cat.id;
                       return Padding(
                         padding: const EdgeInsets.only(left: 8.0),
-                        child: _buildRequestsFilterChip(
+                        child: ProviderFilterChip(
                           label: cat.name,
                           icon: cat.icon,
-                          isSelected: isSelected,
+                          isSelected: _selectedRequestsFilter == cat.id,
                           onTap: () => setState(() => _selectedRequestsFilter = cat.id),
                         ),
                       );
@@ -1520,8 +1199,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
             ],
           ),
         ),
-
-        // Live Requests Feed
         Expanded(
           child: _buildLiveIncomingRequestsStream(
             user,
@@ -1532,51 +1209,6 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildRequestsFilterChip({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-    IconData? icon,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.accent : AppColors.card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.border,
-            width: 1.2,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13,
-                color: isSelected ? Colors.white : AppColors.secondaryText,
-              ),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.mainText,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1597,16 +1229,16 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
         ),
-        child: Column(
+        child: const Column(
           children: [
-            const Icon(Icons.cloud_off_rounded, color: AppColors.secondaryText, size: 36),
-            const SizedBox(height: 8),
-            const Text(
+            Icon(Icons.cloud_off_rounded, color: AppColors.secondaryText, size: 36),
+            SizedBox(height: 8),
+            Text(
               'You are currently Offline',
               style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
             ),
-            const SizedBox(height: 4),
-            const Text(
+            SizedBox(height: 4),
+            Text(
               'Switch your status to Online using the header toggle to see incoming gigs.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
@@ -1628,16 +1260,17 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
       ),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: Padding(
-            padding: EdgeInsets.all(24.0),
-            child: CircularProgressIndicator(color: AppColors.accent),
-          ));
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.0),
+              child: CircularProgressIndicator(color: AppColors.accent),
+            ),
+          );
         }
 
         final requests = snapshot.data ?? [];
-        final displayList = (limit != null && requests.length > limit)
-            ? requests.take(limit).toList()
-            : requests;
+        final displayList =
+            (limit != null && requests.length > limit) ? requests.take(limit).toList() : requests;
 
         if (displayList.isEmpty) {
           return Container(
@@ -1673,9 +1306,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                     style: TextButton.styleFrom(foregroundColor: AppColors.accent),
                     icon: const Icon(Icons.refresh_rounded, size: 16),
                     label: const Text('Show All Requests'),
-                    onPressed: () {
-                      setState(() => _selectedRequestsFilter = 'all');
-                    },
+                    onPressed: () => setState(() => _selectedRequestsFilter = 'all'),
                   ),
                 ],
               ],
@@ -1685,308 +1316,21 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
 
         return ListView.separated(
           shrinkWrap: !isFullTab,
-          physics: isFullTab ? const AlwaysScrollableScrollPhysics() : const NeverScrollableScrollPhysics(),
+          physics:
+              isFullTab ? const AlwaysScrollableScrollPhysics() : const NeverScrollableScrollPhysics(),
           padding: isFullTab ? const EdgeInsets.all(16) : EdgeInsets.zero,
           itemCount: displayList.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final item = displayList[index];
-            return _buildIncomingRequestCard(item, user);
+            return ProviderIncomingRequestCard(
+              item: item,
+              onDecline: () => _handleDeclineRequest(item, user.uid),
+              onAccept: () => _handleAcceptRequest(item, user),
+            );
           },
         );
       },
-    );
-  }
-
-  Widget _buildIncomingRequestCard(ServiceRequestModel item, UserModel provider) {
-    return Container(
-      padding: EdgeInsets.all(context.widthPct(0.04)),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x060F172A),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  item.serviceTitle,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                    fontSize: context.respFont(14),
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${AppCurrency.symbol}${item.estimatedAmount.toStringAsFixed(0)}',
-                style: AppTextStyles.titleMedium.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.accent,
-                  fontSize: context.respFont(15),
-                ),
-              ),
-            ],
-          ),
-          UiHelper.verticalSpace(context, 0.006),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: item.isBroadcast
-                      ? AppColors.accent.withValues(alpha: 0.12)
-                      : AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  item.isBroadcast ? 'Random Karigar' : 'Direct Request to You',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: item.isBroadcast ? AppColors.accent : AppColors.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (item.categoryName.isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    item.categoryName,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Icon(Icons.person_pin_rounded, size: 14, color: AppColors.secondaryText),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  item.customerName,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.secondaryText,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          UiHelper.verticalSpace(context, 0.008),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.fmd_good_rounded, size: 18, color: AppColors.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Location: ${item.customerCity != null && item.customerCity!.isNotEmpty ? item.customerCity! : "Gondal"}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      Text(
-                        item.customerAddress,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.secondaryText,
-                          fontSize: 11,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                InkWell(
-                  onTap: () {
-                    LiveTrackingMapView.open(
-                      context: context,
-                      request: item,
-                      isProviderView: true,
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.map_rounded, size: 14, color: AppColors.accentDark),
-                        SizedBox(width: 4),
-                        Text(
-                          'Map',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.accentDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (item.scheduledDate.isNotEmpty || item.scheduledTime.isNotEmpty) ...[
-            UiHelper.verticalSpace(context, 0.006),
-            Row(
-              children: [
-                const Icon(Icons.schedule_rounded, size: 13, color: AppColors.secondaryText),
-                const SizedBox(width: 4),
-                Text(
-                  'Scheduled: ${item.scheduledDate} • ${item.scheduledTime}',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.secondaryText,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ],
-          if (item.description.isNotEmpty) ...[
-            UiHelper.verticalSpace(context, 0.006),
-            Text(
-              item.description,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.mainText),
-            ),
-          ],
-          UiHelper.verticalSpace(context, 0.012),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    side: const BorderSide(color: AppColors.error, width: 1.2),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _handleDeclineRequest(item, provider.uid),
-                  child: const Text('Decline'),
-                ),
-              ),
-              UiHelper.horizontalSpace(context, 0.03),
-              Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.card,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _handleAcceptRequest(item, provider),
-                  child: const Text('Accept Gig'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildKpiCard(
-    BuildContext context, {
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color iconColor,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: EdgeInsets.all(context.widthPct(0.04)),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x060F172A),
-              blurRadius: 10,
-              offset: Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.secondaryText,
-                      fontWeight: FontWeight.w600,
-                      fontSize: context.respFont(11.5),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                UiHelper.horizontalSpace(context, 0.015),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, color: iconColor, size: context.respFont(16)),
-                ),
-              ],
-            ),
-            UiHelper.verticalSpace(context, 0.01),
-            Text(
-              value,
-              style: AppTextStyles.titleLarge.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-                fontSize: context.respFont(18),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

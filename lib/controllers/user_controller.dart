@@ -375,61 +375,6 @@ class UserController extends ChangeNotifier {
     _listenToUserProfile(_user.uid);
   }
 
-  /// Synchronous fallback sign-up helper.
-  void signUp({
-    required String name,
-    required String email,
-    required String phone,
-    String? uid,
-    String role = 'customer',
-  }) {
-    _user = UserModel(
-      uid: uid ?? 'wb_${DateTime.now().millisecondsSinceEpoch}',
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      role: role,
-      createdAt: DateTime.now().toIso8601String(),
-      updatedAt: DateTime.now().toIso8601String(),
-    );
-    _sessionRole = _user.role;
-    _isLoggedIn = true;
-    AppPreferences.setLoggedInSession(_user.role);
-    AppPreferences.saveUserProfile(
-      uid: _user.uid,
-      name: _user.name,
-      email: _user.email,
-      phone: _user.phone,
-      role: _user.role,
-    );
-    notifyListeners();
-  }
-
-  /// Synchronous fallback login helper.
-  void login({
-    required String email,
-    required String password,
-    String? name,
-    String? uid,
-  }) {
-    _user = _user.copyWith(
-      email: email.trim(),
-      name: name?.trim(),
-      uid: uid,
-    );
-    _sessionRole = _user.role;
-    _isLoggedIn = true;
-    AppPreferences.setLoggedInSession(_user.role);
-    AppPreferences.saveUserProfile(
-      uid: _user.uid,
-      name: _user.name,
-      email: _user.email,
-      phone: _user.phone,
-      role: _user.role,
-    );
-    notifyListeners();
-  }
-
   /// Sends password reset email via Firebase Auth.
   Future<void> sendPasswordResetEmail(String email) async {
     await _firebaseService.sendPasswordResetEmail(email: email);
@@ -453,6 +398,3 @@ class UserController extends ChangeNotifier {
     super.dispose();
   }
 }
-
-/// Provider alias for backward compatibility.
-typedef UserProvider = UserController;

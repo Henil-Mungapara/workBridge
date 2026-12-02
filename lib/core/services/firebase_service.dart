@@ -192,7 +192,6 @@ class FirebaseService {
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
-      if (e is AppRoleException) rethrow;
       debugPrint('Firebase login error: $e');
       rethrow;
     }
@@ -674,26 +673,6 @@ class FirebaseService {
 
   /// Translates FirebaseAuth error codes to human-readable messages.
   String _handleAuthException(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'email-already-in-use':
-        return 'This email address is already registered. Please log in.';
-      case 'invalid-email':
-        return 'The provided email address format is invalid.';
-      case 'operation-not-allowed':
-        return 'Email/password accounts are not enabled.';
-      case 'weak-password':
-        return 'The password entered is too weak. Choose at least 8 characters.';
-      case 'user-disabled':
-        return 'This user account has been disabled. Contact support.';
-      case 'user-not-found':
-        return 'No account exists with this email address. Please sign up.';
-      case 'wrong-password':
-      case 'invalid-credential':
-        return 'Incorrect email or password. Please verify and try again.';
-      case 'network-request-failed':
-        return 'Network connection issue. Please check your internet connection.';
-      default:
-        return e.message ?? 'Authentication failed. Please try again.';
-    }
+    return AppException.fromAuthCode(e.code, fallbackMessage: e.message).message;
   }
 }

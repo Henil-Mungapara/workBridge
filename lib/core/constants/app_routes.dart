@@ -36,7 +36,6 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String profile = '/profile';
   static const String customerProfile = '/customer/profile';
-  static const String editProfile = '/profile/edit';
 
   // ── Service Provider Views ───────────────────────────────────────────
   static const String providerDashboard = '/provider/dashboard';
@@ -48,11 +47,7 @@ abstract final class AppRoutes {
   static const String adminDataManagement = '/admin/data-management';
 
   // ── Services & Bookings ──────────────────────────────────────────────
-  static const String serviceCategories = '/services';
-  static const String serviceDetails = '/services/details';
   static const String bookings = '/bookings';
-  static const String bookingDetails = '/bookings/details';
-  static const String createBooking = '/bookings/create';
 
   // ── Route Factory ────────────────────────────────────────────────────
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {

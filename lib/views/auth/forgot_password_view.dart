@@ -4,14 +4,11 @@ import 'package:provider/provider.dart';
 import '../../controllers/user_controller.dart';
 import '../../core/constants/app_routes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/app_size.dart';
+import '../../core/utils/media_query_helper.dart';
 import '../../core/utils/ui_helper.dart';
 import '../../core/validators/validators.dart';
 
-/// Forgot Password screen (View).
-///
-/// Provides users with a secure, intuitive way to recover their WorkBridge account.
-/// Fully integrated with Firebase Authentication's password reset email flow.
+/// Password recovery screen integrated with Firebase Authentication.
 class ForgotPasswordView extends StatefulWidget {
   const ForgotPasswordView({super.key});
 
@@ -62,8 +59,8 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = AppSize.width(context);
-    final double screenHeight = AppSize.height(context);
+    final double screenWidth = context.screenWidth;
+    final double screenHeight = context.screenHeight;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,

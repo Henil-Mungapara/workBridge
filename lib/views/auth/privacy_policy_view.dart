@@ -6,16 +6,9 @@ import '../../controllers/user_controller.dart';
 import '../../core/constants/app_routes.dart';
 import '../../core/services/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/app_size.dart';
+import '../../core/utils/media_query_helper.dart';
 
-/// Privacy Policy & Terms screen (View).
-///
-/// Designed with reference to SmartAttend layout structure:
-/// - Centered AppBar
-/// - Scrollable policy text container
-/// - Two CheckboxListTile acceptance items
-/// - SharedPreferences update (isFirstInstall: false) on proceed
-/// - WorkBridge theme colors and branding
+/// Privacy Policy and Terms acceptance screen.
 class PrivacyPolicyView extends StatefulWidget {
   const PrivacyPolicyView({super.key});
 
@@ -40,8 +33,8 @@ class _PrivacyPolicyViewState extends State<PrivacyPolicyView> {
 
   @override
   Widget build(BuildContext context) {
-    final double w = AppSize.width(context);
-    final double h = AppSize.height(context);
+    final double w = context.screenWidth;
+    final double h = context.screenHeight;
 
     return Scaffold(
       backgroundColor: AppColors.background,

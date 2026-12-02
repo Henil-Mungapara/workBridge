@@ -7,16 +7,10 @@ import '../../controllers/user_controller.dart';
 import '../../core/constants/app_routes.dart';
 import '../../core/services/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/app_size.dart';
+import '../../core/utils/media_query_helper.dart';
 import '../../models/user_model.dart';
 
-/// 3-second animated Splash Screen (View).
-///
-/// Designed with reference to the clean SmartAttend layout structure:
-/// - SingleChildScrollView with ConstrainedBox & IntrinsicHeight
-/// - Centralized brand presentation and proportional spacing
-/// - Bottom LinearProgressIndicator
-/// - Strict SharedPreferences status check logic (isFirstInstall, isLoggedIn, role)
+/// 3-second animated splash screen handling session restoration and role routing.
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
 
@@ -125,8 +119,8 @@ class _SplashViewState extends State<SplashView>
 
   @override
   Widget build(BuildContext context) {
-    final double w = AppSize.width(context);
-    final double h = AppSize.height(context);
+    final double w = context.screenWidth;
+    final double h = context.screenHeight;
 
     return Scaffold(
       backgroundColor: AppColors.background,
