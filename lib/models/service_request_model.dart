@@ -88,6 +88,11 @@ class ServiceRequestModel {
   final Map<String, dynamic>? providerCurrentLocation;
   final String? trackingStatus;
 
+  /// Customer rating & review submitted after completion
+  final double? rating;
+  final String? reviewComment;
+  final String? reviewedAt;
+
   const ServiceRequestModel({
     required this.id,
     required this.customerId,
@@ -122,6 +127,9 @@ class ServiceRequestModel {
     this.providerEndLocation,
     this.providerCurrentLocation,
     this.trackingStatus,
+    this.rating,
+    this.reviewComment,
+    this.reviewedAt,
   });
 
   bool get isBroadcast => requestType == RequestDispatchType.broadcast;
@@ -131,6 +139,7 @@ class ServiceRequestModel {
   bool get isInProgress => status == RequestStatus.inProgress;
   bool get isCompleted => status == RequestStatus.completed;
   bool get isCancelled => status == RequestStatus.cancelled;
+  bool get isReviewed => rating != null && rating! > 0;
 
   /// Deserializes a Firestore document snapshot into [ServiceRequestModel].
   factory ServiceRequestModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -196,6 +205,9 @@ class ServiceRequestModel {
           ? Map<String, dynamic>.from(map['providerCurrentLocation'] as Map)
           : null,
       trackingStatus: map['trackingStatus'] as String?,
+      rating: (map['rating'] as num?)?.toDouble(),
+      reviewComment: map['reviewComment'] as String?,
+      reviewedAt: map['reviewedAt'] as String?,
     );
   }
 
@@ -235,6 +247,9 @@ class ServiceRequestModel {
       if (providerEndLocation != null) 'providerEndLocation': providerEndLocation,
       if (providerCurrentLocation != null) 'providerCurrentLocation': providerCurrentLocation,
       if (trackingStatus != null) 'trackingStatus': trackingStatus,
+      if (rating != null) 'rating': rating,
+      if (reviewComment != null) 'reviewComment': reviewComment,
+      if (reviewedAt != null) 'reviewedAt': reviewedAt,
     };
   }
 
@@ -273,6 +288,9 @@ class ServiceRequestModel {
     Map<String, dynamic>? providerEndLocation,
     Map<String, dynamic>? providerCurrentLocation,
     String? trackingStatus,
+    double? rating,
+    String? reviewComment,
+    String? reviewedAt,
   }) {
     return ServiceRequestModel(
       id: id ?? this.id,
@@ -308,6 +326,9 @@ class ServiceRequestModel {
       providerEndLocation: providerEndLocation ?? this.providerEndLocation,
       providerCurrentLocation: providerCurrentLocation ?? this.providerCurrentLocation,
       trackingStatus: trackingStatus ?? this.trackingStatus,
+      rating: rating ?? this.rating,
+      reviewComment: reviewComment ?? this.reviewComment,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
     );
   }
 

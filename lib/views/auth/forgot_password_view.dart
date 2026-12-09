@@ -294,8 +294,9 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                           SizedBox(height: screenHeight * 0.03),
 
                           // Return to Login link at footer
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 "Remember your password? ",

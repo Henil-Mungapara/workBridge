@@ -32,6 +32,7 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
   bool _isOnline = true;
   final ServiceRequestService _requestService = ServiceRequestService();
   String _selectedRequestsFilter = 'all';
+  int _lastSyncedReviewCount = -1;
 
   Future<void> _handleToggleOnline(bool val, String providerId) async {
     setState(() => _isOnline = val);
@@ -294,6 +295,131 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
         UiHelper.showSnackBar(context, 'Error updating arrival status: $e', isError: true);
       }
     }
+  }
+
+  void _showProviderReviewsSheet(List<ServiceRequestModel> reviewedJobs) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        height: MediaQuery.of(ctx).size.height * 0.65,
+        decoration: const BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12, bottom: 8),
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.star_rounded, color: Colors.amber, size: 24),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Customer Reviews (${reviewedJobs.length})',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, color: AppColors.secondaryText),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.border),
+            Expanded(
+              child: reviewedJobs.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No customer reviews yet. Complete jobs to start receiving ratings!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.secondaryText),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: reviewedJobs.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final job = reviewedJobs[index];
+                        return Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      job.serviceTitle,
+                                      style: AppTextStyles.titleSmall.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        job.rating!.toStringAsFixed(1),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'By ${job.customerName} • ${job.categoryName}',
+                                style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                              ),
+                              if (job.reviewComment != null &&
+                                  job.reviewComment!.trim().isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  job.reviewComment!,
+                                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.mainText),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _handleCompleteGig(ServiceRequestModel gig) async {
@@ -636,7 +762,9 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                         const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
                         const SizedBox(width: 4),
                         Text(
-                          '4.92 ★ (Verified)',
+                          user.reviewCount > 0
+                              ? '${user.rating.toStringAsFixed(1)} ★ (${user.reviewCount} reviews)'
+                              : (user.isVerified ? 'New Karigar (Verified)' : 'Pending Verification'),
                           style: TextStyle(
                             color: AppColors.card,
                             fontWeight: FontWeight.w600,
@@ -679,6 +807,23 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                 stream: _requestService.streamProviderCompletedJobs(user.uid),
                 builder: (context, completedSnapshot) {
                   final completedJobs = completedSnapshot.data ?? [];
+                  final reviewedJobs =
+                      completedJobs.where((j) => j.isReviewed).toList();
+                  if (reviewedJobs.isNotEmpty &&
+                      _lastSyncedReviewCount != reviewedJobs.length &&
+                      user.uid.isNotEmpty) {
+                    _lastSyncedReviewCount = reviewedJobs.length;
+                    _requestService.syncProviderOwnRating(
+                      providerId: user.uid,
+                      completedJobs: completedJobs,
+                      currentRating: user.rating,
+                      currentReviewCount: user.reviewCount,
+                    );
+                  }
+                  final avgRating = reviewedJobs.isEmpty
+                      ? user.rating
+                      : reviewedJobs.fold<double>(0.0, (s, j) => s + (j.rating ?? 0.0)) /
+                          reviewedJobs.length;
                   final totalEarnings =
                       completedJobs.fold<double>(0.0, (sum, j) => sum + j.estimatedAmount);
 
@@ -775,12 +920,15 @@ class _ProviderDashboardViewState extends State<ProviderDashboardView> {
                             ),
                           ),
                           UiHelper.horizontalSpace(context, 0.03),
-                          const Expanded(
+                          Expanded(
                             child: ProviderKpiCard(
-                              title: 'Acceptance Rate',
-                              value: '98.5%',
-                              icon: Icons.trending_up_rounded,
-                              iconColor: Colors.deepOrange,
+                              title: 'Customer Rating',
+                              value: reviewedJobs.isEmpty
+                                  ? 'No ratings'
+                                  : '${avgRating.toStringAsFixed(1)} ★ (${reviewedJobs.length})',
+                              icon: Icons.star_rounded,
+                              iconColor: Colors.amber.shade700,
+                              onTap: () => _showProviderReviewsSheet(reviewedJobs),
                             ),
                           ),
                         ],

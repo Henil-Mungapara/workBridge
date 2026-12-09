@@ -268,38 +268,47 @@ class AdminProviderCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
-                  const SizedBox(width: 3),
-                  Text(
-                    provider.rating.toStringAsFixed(1),
-                    style: AppTextStyles.labelMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
+                    const SizedBox(width: 3),
+                    Text(
+                      provider.rating.toStringAsFixed(1),
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '•  ${provider.completedJobs} Jobs',
-                    style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '•  ${provider.completedJobs} Jobs',
+                        style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.manage_accounts_outlined, size: 20, color: AppColors.accent),
                     tooltip: 'Change Role',
                     onPressed: onChangeRole,
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.info_outline_rounded, size: 20, color: AppColors.primary),
                     tooltip: 'Inspect Provider Details',
                     onPressed: onInspect,
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: Icon(
                       provider.isVerified
                           ? Icons.check_circle_rounded
@@ -425,24 +434,30 @@ class AdminCustomerCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.manage_accounts_outlined, size: 20, color: AppColors.accent),
-                    tooltip: 'Change Role',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: onChangeRole,
-                  ),
-                  const SizedBox(width: 10),
-                  const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.secondaryText),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Joined ${customer.joinedDate}',
-                    style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
-                  ),
-                ],
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.manage_accounts_outlined, size: 20, color: AppColors.accent),
+                      tooltip: 'Change Role',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: onChangeRole,
+                    ),
+                    const SizedBox(width: 10),
+                    const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.secondaryText),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        'Joined ${customer.joinedDate}',
+                        style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

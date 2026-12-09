@@ -469,6 +469,141 @@ class ServiceRequestService {
     }
   }
 
+  // ── 8b. Customer Review & Rating Submission ───────────────────────────────
+
+  /// Computes the updated provider rating summary when a new review is added.
+  static ({double rating, double ratingSum, int reviewCount}) computeUpdatedRating({
+    required int currentReviewCount,
+    required double currentRatingSum,
+    required double newRating,
+  }) {
+    final safeCount = currentReviewCount < 0 ? 0 : currentReviewCount;
+    final safeSum = safeCount == 0 ? 0.0 : currentRatingSum;
+    final nextCount = safeCount + 1;
+    final nextSum = safeSum + newRating;
+    final nextAverage = double.parse((nextSum / nextCount).toStringAsFixed(2));
+    return (
+      rating: nextAverage,
+      ratingSum: nextSum,
+      reviewCount: nextCount,
+    );
+  }
+
+  /// Atomically saves a customer's 1–5 star rating and optional comment on a
+  /// completed service request and updates the assigned provider's average rating.
+  Future<void> submitReview({
+    required String requestId,
+    required String customerId,
+    required double rating,
+    String comment = '',
+  }) async {
+    if (rating < 1.0 || rating > 5.0) {
+      throw 'Rating must be between 1 and 5 stars.';
+    }
+
+    final firestore = _firestore;
+    final requestsCol = _requestsCollection;
+    final usersCol = _usersCollection;
+    if (firestore == null || requestsCol == null || usersCol == null) return;
+
+    final requestRef = requestsCol.doc(requestId);
+    final cleanComment = comment.trim();
+    final now = DateTime.now().toIso8601String();
+    String? providerId;
+
+    // Step 1: Atomically record review on the customer's completed request
+    await firestore.runTransaction((transaction) async {
+      final requestSnap = await transaction.get(requestRef);
+      if (!requestSnap.exists || requestSnap.data() == null) {
+        throw 'Booking not found.';
+      }
+
+      final reqData = requestSnap.data()!;
+      if (reqData['customerId'] != customerId) {
+        throw 'Only the booking customer can submit a review.';
+      }
+      if (reqData['status'] != RequestStatus.completed) {
+        throw 'Only completed services can be reviewed.';
+      }
+      if (reqData['rating'] != null || reqData['reviewedAt'] != null) {
+        throw 'You have already reviewed this service.';
+      }
+
+      providerId = reqData['assignedProviderId'] as String?;
+
+      transaction.update(requestRef, {
+        'rating': rating,
+        'reviewComment': cleanComment,
+        'reviewedAt': now,
+        'updatedAt': now,
+      });
+    });
+
+    // Step 2: Best-effort provider summary update (isolated so strict user rules
+    // on users/{providerId} never block the customer's review submission)
+    if (providerId != null && providerId!.isNotEmpty) {
+      try {
+        final providerRef = usersCol.doc(providerId);
+        await firestore.runTransaction((transaction) async {
+          final providerSnap = await transaction.get(providerRef);
+          if (!providerSnap.exists) return;
+
+          final pData = providerSnap.data() ?? {};
+          final currentCount = (pData['reviewCount'] as num?)?.toInt() ?? 0;
+          final currentSum = (pData['ratingSum'] as num?)?.toDouble() ??
+              ((pData['rating'] as num?)?.toDouble() ?? 0.0) * currentCount;
+
+          final updated = computeUpdatedRating(
+            currentReviewCount: currentCount,
+            currentRatingSum: currentSum,
+            newRating: rating,
+          );
+
+          transaction.update(providerRef, {
+            'rating': updated.rating,
+            'ratingSum': updated.ratingSum,
+            'reviewCount': updated.reviewCount,
+            'updatedAt': now,
+          });
+        });
+      } catch (e) {
+        debugPrint('Provider rating summary sync deferred: $e');
+      }
+    }
+  }
+
+  /// Syncs a provider's own `users/{providerId}` rating summary from their
+  /// reviewed completed jobs when their stored summary is out of date.
+  Future<void> syncProviderOwnRating({
+    required String providerId,
+    required List<ServiceRequestModel> completedJobs,
+    required double currentRating,
+    required int currentReviewCount,
+  }) async {
+    final usersCol = _usersCollection;
+    if (providerId.isEmpty || usersCol == null) return;
+
+    final reviewed = completedJobs.where((j) => j.isReviewed).toList();
+    if (reviewed.isEmpty) return;
+
+    final sum = reviewed.fold<double>(0.0, (acc, j) => acc + (j.rating ?? 0.0));
+    final avg = double.parse((sum / reviewed.length).toStringAsFixed(2));
+    if (currentReviewCount == reviewed.length && (currentRating - avg).abs() < 0.01) {
+      return;
+    }
+
+    try {
+      await usersCol.doc(providerId).update({
+        'rating': avg,
+        'ratingSum': sum,
+        'reviewCount': reviewed.length,
+        'updatedAt': DateTime.now().toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('Failed to sync own provider rating: $e');
+    }
+  }
+
   // ── 9. Provider Directory for Specific Karigar Picker ─────────────────────
 
   /// Fetches verified service providers capable of handling [categoryNameOrId].

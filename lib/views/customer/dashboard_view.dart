@@ -205,6 +205,12 @@ class _DashboardViewState extends State<DashboardView> {
                       r.status == RequestStatus.inProgress).toList();
                   final completedRequests = requests.where((r) =>
                       r.status == RequestStatus.completed).toList();
+                  final reviewedRequests =
+                      completedRequests.where((r) => r.isReviewed).toList();
+                  final avgGivenRating = reviewedRequests.isEmpty
+                      ? 0.0
+                      : reviewedRequests.fold<double>(0.0, (s, r) => s + (r.rating ?? 0.0)) /
+                          reviewedRequests.length;
                   final totalSpent = completedRequests.fold<double>(
                       0.0, (sum, r) => sum + r.estimatedAmount);
 
@@ -259,10 +265,15 @@ class _DashboardViewState extends State<DashboardView> {
                           Expanded(
                             child: _buildMetricCard(
                               context,
-                              title: 'User Rating',
-                              value: '4.9 ★',
+                              title: 'Reviews Given',
+                              value: reviewedRequests.isEmpty
+                                  ? '0 Given'
+                                  : '${avgGivenRating.toStringAsFixed(1)} ★ (${reviewedRequests.length})',
                               icon: Icons.star_rounded,
                               iconColor: Colors.deepOrange,
+                              onTap: () {
+                                setState(() => _currentIndex = 2);
+                              },
                             ),
                           ),
                         ],
@@ -345,7 +356,7 @@ class _DashboardViewState extends State<DashboardView> {
                   crossAxisCount: 4,
                   mainAxisSpacing: 14,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 0.76,
+                  childAspectRatio: 0.66,
                 ),
                 itemBuilder: (context, index) {
                   return _buildCategoryItem(

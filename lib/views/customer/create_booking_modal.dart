@@ -489,11 +489,15 @@ class _CreateBookingModalState extends State<CreateBookingModal> {
                                         children: [
                                           Row(
                                             children: [
-                                              Text(
-                                                provider.name,
-                                                style: AppTextStyles.titleSmall.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.primary,
+                                              Flexible(
+                                                child: Text(
+                                                  provider.name,
+                                                  style: AppTextStyles.titleSmall.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
@@ -506,7 +510,9 @@ class _CreateBookingModalState extends State<CreateBookingModal> {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            'Specialist • ${provider.phone}',
+                                            provider.reviewCount > 0
+                                                ? '${provider.rating.toStringAsFixed(1)} ★ (${provider.reviewCount}) • ${provider.phone}'
+                                                : 'New Specialist • ${provider.phone}',
                                             style: AppTextStyles.caption.copyWith(
                                               color: AppColors.secondaryText,
                                             ),
@@ -666,6 +672,8 @@ class _CreateBookingModalState extends State<CreateBookingModal> {
                                     child: Text(
                                       '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
                                       style: const TextStyle(fontWeight: FontWeight.w600),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
@@ -693,6 +701,8 @@ class _CreateBookingModalState extends State<CreateBookingModal> {
                                     child: Text(
                                       _selectedTime.format(context),
                                       style: const TextStyle(fontWeight: FontWeight.w600),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
@@ -752,13 +762,17 @@ class _CreateBookingModalState extends State<CreateBookingModal> {
                                     size: 18,
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    _dispatchMode == RequestDispatchType.broadcast
-                                        ? 'Send Broadcast to Karigars'
-                                        : 'Send Request to Selected Karigar',
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: Text(
+                                      _dispatchMode == RequestDispatchType.broadcast
+                                          ? 'Send Broadcast to Karigars'
+                                          : 'Send Request to Selected Karigar',
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],

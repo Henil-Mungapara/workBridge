@@ -421,9 +421,13 @@ class _TrackingStatusBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: color),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
@@ -489,7 +493,10 @@ class ProviderIncomingRequestCard extends StatelessWidget {
             ],
           ),
           UiHelper.verticalSpace(context, 0.006),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -508,8 +515,7 @@ class ProviderIncomingRequestCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              if (item.categoryName.isNotEmpty) ...[
+              if (item.categoryName.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
@@ -525,19 +531,23 @@ class ProviderIncomingRequestCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-              ],
-              const Icon(Icons.person_pin_rounded, size: 14, color: AppColors.secondaryText),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  item.customerName,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.secondaryText,
-                    fontWeight: FontWeight.w600,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.person_pin_rounded, size: 14, color: AppColors.secondaryText),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      item.customerName,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.secondaryText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
+                ],
               ),
             ],
           ),
@@ -617,12 +627,16 @@ class ProviderIncomingRequestCard extends StatelessWidget {
               children: [
                 const Icon(Icons.schedule_rounded, size: 13, color: AppColors.secondaryText),
                 const SizedBox(width: 4),
-                Text(
-                  'Scheduled: ${item.scheduledDate} • ${item.scheduledTime}',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.secondaryText,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
+                Expanded(
+                  child: Text(
+                    'Scheduled: ${item.scheduledDate} • ${item.scheduledTime}',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.secondaryText,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],

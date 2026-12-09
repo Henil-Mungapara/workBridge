@@ -807,7 +807,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               crossAxisCount: 4,
               mainAxisSpacing: 14,
               crossAxisSpacing: 8,
-              childAspectRatio: 0.74,
+              childAspectRatio: 0.66,
             ),
             itemBuilder: (context, index) {
               final cat = ServiceCategory.all8Categories[index];
@@ -949,6 +949,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   Text(
                     'No provider applications awaiting administrative action.',
                     style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                    textAlign: TextAlign.center,
                   ),
                 ],
               ),

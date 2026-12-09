@@ -1,8 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workbridge/core/services/live_tracking_service.dart';
 import 'package:workbridge/core/services/location_service.dart';
 import 'package:workbridge/core/services/service_request_service.dart';
 import 'package:workbridge/models/service_request_model.dart';
+import 'package:workbridge/models/user_model.dart';
+import 'package:workbridge/views/tracking/live_tracking_map_view.dart';
 
 void main() {
   group('ServiceRequestModel & Concurrency Lifecycle Unit Tests', () {
@@ -342,6 +345,138 @@ void main() {
       expect(tracking.status, TrackingState.arrived);
       expect(tracking.etaDisplay, 'Arrived');
       expect(tracking.toMap()['status'], 'arrived');
+    });
+
+    test('ServiceRequestModel serializes and deserializes review fields', () {
+      final completed = ServiceRequestModel(
+        id: 'req_rev_001',
+        customerId: 'cust_1',
+        customerName: 'Asha Patel',
+        customerPhone: '9876543210',
+        customerAddress: 'Main Road, Gondal',
+        categoryId: 'plumbing',
+        categoryName: 'Plumbing',
+        serviceTitle: 'Tap Replacement',
+        description: 'Kitchen tap leak',
+        estimatedAmount: 500,
+        scheduledDate: '2026-12-09',
+        scheduledTime: '10:00 AM',
+        status: RequestStatus.completed,
+        createdAt: '2026-12-09T10:00:00',
+      );
+      expect(completed.isReviewed, isFalse);
+
+      final reviewed = completed.copyWith(
+        rating: 4.0,
+        reviewComment: 'Fast and clean work',
+        reviewedAt: '2026-12-09T12:00:00',
+      );
+      expect(reviewed.isReviewed, isTrue);
+
+      final map = reviewed.toMap();
+      final restored = ServiceRequestModel.fromMap(map, 'req_rev_001');
+      expect(restored.isReviewed, isTrue);
+      expect(restored.rating, 4.0);
+      expect(restored.reviewComment, 'Fast and clean work');
+      expect(restored.reviewedAt, '2026-12-09T12:00:00');
+    });
+
+    test('UserModel preserves rating and reviewCount across map roundtrip', () {
+      final user = UserModel.fromMap({
+        'uid': 'prov_1',
+        'name': 'Ramesh',
+        'email': 'ramesh@wb.com',
+        'phone': '9999999999',
+        'role': 'service_provider',
+        'rating': 4.75,
+        'reviewCount': 4,
+        'createdAt': '2026-12-01T00:00:00',
+        'updatedAt': '2026-12-01T00:00:00',
+      });
+      expect(user.rating, 4.75);
+      expect(user.reviewCount, 4);
+      expect(user.toMap()['rating'], 4.75);
+      expect(user.toMap()['reviewCount'], 4);
+    });
+
+    test('ServiceRequestService.computeUpdatedRating averages ratings accurately', () {
+      final first = ServiceRequestService.computeUpdatedRating(
+        currentReviewCount: 0,
+        currentRatingSum: 5.0, // ignored when reviewCount == 0
+        newRating: 4.0,
+      );
+      expect(first.reviewCount, 1);
+      expect(first.ratingSum, 4.0);
+      expect(first.rating, 4.0);
+
+      final second = ServiceRequestService.computeUpdatedRating(
+        currentReviewCount: first.reviewCount,
+        currentRatingSum: first.ratingSum,
+        newRating: 5.0,
+      );
+      expect(second.reviewCount, 2);
+      expect(second.ratingSum, 9.0);
+      expect(second.rating, 4.5);
+    });
+
+    test('ServiceRequestService.submitReview rejects invalid star rating', () async {
+      final service = ServiceRequestService();
+      await expectLater(
+        service.submitReview(
+          requestId: 'req_1',
+          customerId: 'cust_1',
+          rating: 0,
+        ),
+        throwsA(anything),
+      );
+      await expectLater(
+        service.submitReview(
+          requestId: 'req_1',
+          customerId: 'cust_1',
+          rating: 6,
+        ),
+        throwsA(anything),
+      );
+    });
+
+    testWidgets('LiveTrackingMapView renders without overflow on narrow 320x568 screens', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final req = ServiceRequestModel(
+        id: 'req_map_01',
+        customerId: 'cust_1',
+        customerName: 'Asha Patel',
+        customerPhone: '9876543210',
+        customerAddress: 'Very Long Street Address Near Main Circle, Gondal, Gujarat',
+        categoryId: 'plumbing',
+        categoryName: 'Plumbing',
+        serviceTitle: 'Emergency Bathroom Pipe & Tap Replacement Service',
+        description: 'Pipe leaking',
+        estimatedAmount: 850,
+        scheduledDate: '2026-12-09',
+        scheduledTime: '11:00 AM',
+        status: RequestStatus.inProgress,
+        assignedProviderId: 'prov_1',
+        assignedProviderName: 'Rameshbhai Vishwakarma',
+        assignedProviderPhone: '9988776655',
+        trackingStatus: TrackingState.arrived,
+        createdAt: '2026-12-09T10:00:00',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LiveTrackingMapView(
+            request: req,
+            isProviderView: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Arrived at Destination • Ready for Service'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

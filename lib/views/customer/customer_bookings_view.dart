@@ -100,6 +100,133 @@ class _CustomerBookingsViewState extends State<CustomerBookingsView>
     }
   }
 
+  Future<void> _handleRateBooking(ServiceRequestModel request) async {
+    int selectedStars = 5;
+    final commentController = TextEditingController();
+    bool isSubmitting = false;
+
+    final bool? submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Row(
+            children: [
+              Icon(Icons.star_rounded, color: Colors.amber, size: 26),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Rate & Review Service',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'How was your "${request.serviceTitle}" experience${request.assignedProviderName != null ? ' with ${request.assignedProviderName}' : ''}?',
+                  style: const TextStyle(fontSize: 13, color: AppColors.secondaryText, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (idx) {
+                    final star = idx + 1;
+                    final isFilled = star <= selectedStars;
+                    return IconButton(
+                      onPressed: isSubmitting
+                          ? null
+                          : () => setDialogState(() => selectedStars = star),
+                      icon: Icon(
+                        isFilled ? Icons.star_rounded : Icons.star_border_rounded,
+                        color: isFilled ? Colors.amber : AppColors.secondaryText,
+                        size: 34,
+                      ),
+                    );
+                  }),
+                ),
+                Center(
+                  child: Text(
+                    '$selectedStars / 5 Stars',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: commentController,
+                  maxLines: 3,
+                  enabled: !isSubmitting,
+                  decoration: InputDecoration(
+                    labelText: 'Feedback (Optional)',
+                    hintText: 'Share quality, punctuality, or professionalism...',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actionsOverflowButtonSpacing: 8,
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Later'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      setDialogState(() => isSubmitting = true);
+                      try {
+                        await _requestService.submitReview(
+                          requestId: request.id,
+                          customerId: request.customerId,
+                          rating: selectedStars.toDouble(),
+                          comment: commentController.text,
+                        );
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } catch (e) {
+                        setDialogState(() => isSubmitting = false);
+                        if (mounted) {
+                          UiHelper.showSnackBar(
+                            context,
+                            e.toString().replaceAll('Exception:', '').trim(),
+                            isError: true,
+                          );
+                        }
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Submit Review'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    commentController.dispose();
+
+    if (submitted == true && mounted) {
+      UiHelper.showSnackBar(context, 'Thank you! Your review has been submitted.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final userController = context.watch<UserController>();
@@ -338,11 +465,15 @@ class _CustomerBookingsViewState extends State<CustomerBookingsView>
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          '• ${request.categoryName}',
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.secondaryText,
-                            fontSize: 11,
+                        Flexible(
+                          child: Text(
+                            '• ${request.categoryName}',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.secondaryText,
+                              fontSize: 11,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -350,6 +481,7 @@ class _CustomerBookingsViewState extends State<CustomerBookingsView>
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${AppCurrency.symbol}${request.estimatedAmount.toStringAsFixed(0)}',
                 style: AppTextStyles.titleMedium.copyWith(
@@ -374,12 +506,16 @@ class _CustomerBookingsViewState extends State<CustomerBookingsView>
               children: [
                 Icon(statusIcon, color: statusColor, size: 14),
                 const SizedBox(width: 6),
-                Text(
-                  statusLabel,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
+                Flexible(
+                  child: Text(
+                    statusLabel,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: statusColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -419,9 +555,13 @@ class _CustomerBookingsViewState extends State<CustomerBookingsView>
             children: [
               const Icon(Icons.access_time_rounded, size: 14, color: AppColors.secondaryText),
               const SizedBox(width: 4),
-              Text(
-                '${request.scheduledDate} ${request.scheduledTime}',
-                style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+              Expanded(
+                child: Text(
+                  '${request.scheduledDate} ${request.scheduledTime}',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -589,6 +729,78 @@ class _CustomerBookingsViewState extends State<CustomerBookingsView>
                 ),
               ),
             ),
+          ],
+
+          // Action / Display: Rate & Review on Completed Services
+          if (request.isCompleted) ...[
+            const SizedBox(height: 12),
+            if (request.isReviewed)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ...List.generate(5, (idx) {
+                          final filled = idx < (request.rating ?? 0).round();
+                          return Icon(
+                            filled ? Icons.star_rounded : Icons.star_border_rounded,
+                            size: 16,
+                            color: Colors.amber.shade700,
+                          );
+                        }),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${request.rating!.toStringAsFixed(1)} • Your Review',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.amber.shade900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (request.reviewComment != null &&
+                        request.reviewComment!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        request.reviewComment!,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.mainText,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.amber.shade900,
+                    side: BorderSide(color: Colors.amber.shade600),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: Icon(Icons.star_rate_rounded, size: 18, color: Colors.amber.shade700),
+                  label: const Text(
+                    'Rate & Review Service',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  onPressed: () => _handleRateBooking(request),
+                ),
+              ),
           ],
         ],
       ),

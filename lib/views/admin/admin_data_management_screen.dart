@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/service_request_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/media_query_helper.dart';
 import '../../core/utils/ui_helper.dart';
+import '../../models/service_request_model.dart';
 
 /// Data representation of an administrative management module card.
 class AdminDataModule {
@@ -97,10 +99,11 @@ class AdminDataManagementScreen extends StatelessWidget {
       AdminDataModule(
         id: 'reviews',
         title: 'Reviews',
-        description: 'Monitor customer ratings, feedback & moderation.',
+        description: 'Monitor customer ratings & feedback on completed services.',
         icon: Icons.star_rounded,
         accentColor: const Color(0xFFD97706),
-        statusBadge: 'Next Phase',
+        statusBadge: 'Live Reviews',
+        customAction: () => _showLiveReviewsSheet(context),
       ),
       AdminDataModule(
         id: 'notifications',
@@ -111,6 +114,137 @@ class AdminDataManagementScreen extends StatelessWidget {
         statusBadge: 'Next Phase',
       ),
     ];
+  }
+
+  void _showLiveReviewsSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        height: MediaQuery.of(ctx).size.height * 0.72,
+        decoration: const BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12, bottom: 8),
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.star_rounded, color: Color(0xFFD97706), size: 24),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Platform Customer Reviews',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, color: AppColors.secondaryText),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.border),
+            Expanded(
+              child: StreamBuilder<List<ServiceRequestModel>>(
+                stream: ServiceRequestService().streamAllRequests(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator(color: AppColors.accent));
+                  }
+                  final reviewed = (snapshot.data ?? []).where((r) => r.isReviewed).toList();
+                  if (reviewed.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No customer reviews submitted yet.',
+                          style: TextStyle(color: AppColors.secondaryText),
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: reviewed.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, idx) {
+                      final req = reviewed[idx];
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    req.serviceTitle,
+                                    style: AppTextStyles.titleSmall.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      req.rating!.toStringAsFixed(1),
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Customer: ${req.customerName}  •  Karigar: ${req.assignedProviderName ?? "N/A"}',
+                              style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                            ),
+                            if (req.reviewComment != null &&
+                                req.reviewComment!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                req.reviewComment!,
+                                style: AppTextStyles.bodySmall.copyWith(color: AppColors.mainText),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _onModuleTap(BuildContext context, AdminDataModule module) {

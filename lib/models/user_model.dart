@@ -67,6 +67,8 @@ class UserModel {
   final String role;
   final bool isVerified;
   final List<String> categories;
+  final double rating;
+  final int reviewCount;
   final String createdAt;
   final String updatedAt;
 
@@ -79,6 +81,8 @@ class UserModel {
     this.role = AppRoles.customer,
     this.isVerified = false,
     this.categories = const [],
+    this.rating = 0.0,
+    this.reviewCount = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -144,6 +148,8 @@ class UserModel {
       role: canonical ?? (rawRole.isNotEmpty ? rawRole : AppRoles.customer),
       isVerified: map['isVerified'] as bool? ?? false,
       categories: parsedCategories,
+      rating: (map['rating'] as num?)?.toDouble() ?? 0.0,
+      reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
       createdAt: map['createdAt'] as String? ?? DateTime.now().toIso8601String(),
       updatedAt: map['updatedAt'] as String? ?? DateTime.now().toIso8601String(),
     );
@@ -159,6 +165,8 @@ class UserModel {
       'role': AppRoles.canonicalize(role) ?? role,
       'isVerified': isVerified,
       'categories': categories,
+      'rating': rating,
+      'reviewCount': reviewCount,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -178,6 +186,8 @@ class UserModel {
     String? role,
     bool? isVerified,
     List<String>? categories,
+    double? rating,
+    int? reviewCount,
     String? createdAt,
     String? updatedAt,
   }) {
@@ -190,6 +200,8 @@ class UserModel {
       role: role != null ? (AppRoles.canonicalize(role) ?? role.trim()) : this.role,
       isVerified: isVerified ?? this.isVerified,
       categories: categories ?? this.categories,
+      rating: rating ?? this.rating,
+      reviewCount: reviewCount ?? this.reviewCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

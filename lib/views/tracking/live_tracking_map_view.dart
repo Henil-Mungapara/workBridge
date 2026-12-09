@@ -182,60 +182,19 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                       // Customer Destination Marker (Blue Sapphire Pin - Fixed/Static Home)
                       Marker(
                         point: cPoint,
-                        width: 110,
-                        height: 75,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(6),
-                                boxShadow: const [
-                                  BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
-                                ],
-                              ),
-                              child: Text(
-                                widget.isProviderView
-                                    ? '${tracking.customerName.split(' ').first}\'s House (Static)'
-                                    : 'Your Home (${tracking.customerLocation.city})',
-                                style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 3)),
-                                ],
-                              ),
-                              child: const Icon(Icons.home_rounded, color: Colors.white, size: 20),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Provider Active Marker (Moving Pulse Technician Pin)
-                      Marker(
-                        point: pPoint,
-                        width: 100,
-                        height: 80,
-                        child: AnimatedBuilder(
-                          animation: _pulseController,
-                          builder: (context, child) {
-                            final pulseScale = 1.0 + (_pulseController.value * 0.25);
-                            return Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
+                        width: 130,
+                        height: 96,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 124),
+                                child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppColors.accent,
+                                    color: AppColors.primary,
                                     borderRadius: BorderRadius.circular(6),
                                     boxShadow: const [
                                       BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
@@ -243,34 +202,87 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                                   ),
                                   child: Text(
                                     widget.isProviderView
-                                        ? 'You (Moving GPS)'
-                                        : '${tracking.providerName.split(' ').first} (Live GPS)',
+                                        ? '${tracking.customerName.split(' ').first}\'s House (Static)'
+                                        : 'Your Home (${tracking.customerLocation.city})',
                                     style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Transform.scale(
-                                  scale: pulseScale,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(9),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.accent,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white, width: 2),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.accent.withValues(alpha: 0.5),
-                                          blurRadius: 10,
-                                          spreadRadius: 2,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Icon(Icons.directions_car_rounded, color: Colors.white, size: 22),
-                                  ),
+                              ),
+                              const SizedBox(height: 2),
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 3)),
+                                  ],
                                 ),
-                              ],
+                                child: const Icon(Icons.home_rounded, color: Colors.white, size: 20),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Provider Active Marker (Moving Pulse Technician Pin)
+                      Marker(
+                        point: pPoint,
+                        width: 130,
+                        height: 100,
+                        child: AnimatedBuilder(
+                          animation: _pulseController,
+                          builder: (context, child) {
+                            final pulseScale = 1.0 + (_pulseController.value * 0.25);
+                            return FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 124),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.accent,
+                                        borderRadius: BorderRadius.circular(6),
+                                        boxShadow: const [
+                                          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                                        ],
+                                      ),
+                                      child: Text(
+                                        widget.isProviderView
+                                            ? 'You (Moving GPS)'
+                                            : '${tracking.providerName.split(' ').first} (Live GPS)',
+                                        style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Transform.scale(
+                                    scale: pulseScale,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(9),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.accent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.accent.withValues(alpha: 0.5),
+                                            blurRadius: 10,
+                                            spreadRadius: 2,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(Icons.directions_car_rounded, color: Colors.white, size: 22),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             );
                           },
                         ),
@@ -329,10 +341,13 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                                 color: AppColors.secondaryText,
                                 fontSize: 11,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -359,10 +374,10 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                 ),
               ),
 
-              // 3. Right Floating Controls (Recenter & Zoom)
+              // 3. Right Floating Controls (Recenter & Simulate) — positioned below top header
               Positioned(
                 right: 16,
-                bottom: MediaQueryHelper.height(context, 0.30),
+                top: MediaQuery.of(context).padding.top + 88,
                 child: Column(
                   children: [
                     FloatingActionButton.small(
@@ -401,22 +416,27 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                 left: 16,
                 right: 16,
                 bottom: MediaQuery.of(context).padding.bottom + 12,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.46,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                       // ETA & Distance Banner
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -540,9 +560,14 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                             radius: 20,
                             backgroundColor: AppColors.primary,
                             child: Text(
-                              (widget.isProviderView ? tracking.customerName : tracking.providerName)
-                                  .substring(0, 1)
-                                  .toUpperCase(),
+                              (() {
+                                final rawName = widget.isProviderView
+                                    ? tracking.customerName
+                                    : tracking.providerName;
+                                return rawName.trim().isNotEmpty
+                                    ? rawName.trim()[0].toUpperCase()
+                                    : 'W';
+                              })(),
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -565,6 +590,8 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                                     color: AppColors.secondaryText,
                                     fontSize: 11,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
@@ -636,12 +663,16 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                               children: [
                                 Icon(Icons.check_circle_rounded, color: AppColors.success, size: 16),
                                 SizedBox(width: 6),
-                                Text(
-                                  'Arrived at Destination • Ready for Service',
-                                  style: TextStyle(
-                                    color: AppColors.success,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                                Flexible(
+                                  child: Text(
+                                    'Arrived at Destination • Ready for Service',
+                                    style: TextStyle(
+                                      color: AppColors.success,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
@@ -650,6 +681,8 @@ class _LiveTrackingMapViewState extends State<LiveTrackingMapView> with SingleTi
                       ],
                     ],
                   ),
+                ),
+              ),
                 ),
               ),
             ],

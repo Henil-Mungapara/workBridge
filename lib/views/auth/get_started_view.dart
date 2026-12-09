@@ -17,14 +17,21 @@ class GetStartedView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: screenWidth * 0.06,
-            vertical: screenHeight * 0.02,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: screenWidth * 0.06,
+                vertical: screenHeight * 0.02,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - screenHeight * 0.04)
+                      .clamp(0.0, double.infinity),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
               // Top content (Animation + Brand Title + Description)
               SizedBox(height: screenHeight * 0.005),
               Column(
@@ -135,7 +142,10 @@ class GetStartedView extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

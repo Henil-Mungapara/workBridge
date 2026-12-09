@@ -31,34 +31,38 @@ void showAdminProviderDetailsDialog({
           ),
         ],
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'UID: ${provider.id}',
-            style: const TextStyle(fontSize: 11, color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Email: ${provider.email.isNotEmpty ? provider.email : "Not provided"}',
-            style: const TextStyle(fontSize: 13),
-          ),
-          const SizedBox(height: 4),
-          Text('Phone: ${provider.phone}', style: const TextStyle(fontSize: 13)),
-          if (provider.password != null && provider.password!.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.key_rounded, size: 14, color: AppColors.secondaryText),
-                const SizedBox(width: 4),
-                Text(
-                  'Password: ${provider.password}',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-              ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'UID: ${provider.id}',
+              style: const TextStyle(fontSize: 11, color: AppColors.secondaryText),
             ),
-          ],
+            const SizedBox(height: 8),
+            Text(
+              'Email: ${provider.email.isNotEmpty ? provider.email : "Not provided"}',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 4),
+            Text('Phone: ${provider.phone}', style: const TextStyle(fontSize: 13)),
+            if (provider.password != null && provider.password!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.key_rounded, size: 14, color: AppColors.secondaryText),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'Password: ${provider.password}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           const SizedBox(height: 4),
           Text(
             'Specialty: ${provider.trade}',
@@ -124,9 +128,10 @@ void showAdminProviderDetailsDialog({
                 color: provider.isVerified ? AppColors.success : Colors.amber.shade900,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+      actionsOverflowButtonSpacing: 8,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
@@ -178,59 +183,67 @@ void showAdminAssignCategoryDialog({
                 ),
               ],
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  provider.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Select one of the 8 main service categories for this provider:',
-                  style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedCategory,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
-                    ),
-                    filled: true,
-                    fillColor: AppColors.card,
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    provider.name,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                   ),
-                  dropdownColor: AppColors.card,
-                  items: ServiceCategory.all8Categories.map((cat) {
-                    return DropdownMenuItem<String>(
-                      value: cat.name,
-                      child: Row(
-                        children: [
-                          Icon(cat.icon, size: 18, color: cat.accentColor),
-                          const SizedBox(width: 10),
-                          Text(cat.name),
-                        ],
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Select one of the 8 main service categories for this provider:',
+                    style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCategory,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.border),
                       ),
-                    );
-                  }).toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setModalState(() => selectedCategory = val);
-                    }
-                  },
-                ),
-              ],
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+                      ),
+                      filled: true,
+                      fillColor: AppColors.card,
+                    ),
+                    dropdownColor: AppColors.card,
+                    items: ServiceCategory.all8Categories.map((cat) {
+                      return DropdownMenuItem<String>(
+                        value: cat.name,
+                        child: Row(
+                          children: [
+                            Icon(cat.icon, size: 18, color: cat.accentColor),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                cat.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setModalState(() => selectedCategory = val);
+                      }
+                    },
+                  ),
+                ],
+              ),
             ),
             actions: [
               TextButton(
