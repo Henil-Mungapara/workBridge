@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../core/constants/app_currency.dart';
+import '../../controllers/user_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -72,54 +73,86 @@ class ProviderProfileView extends StatelessWidget {
           value: user.phone.isNotEmpty ? user.phone : '+1 (555) 342-9811',
         ),
       ],
-      middleSection: UiHelper.customCard(
-        context: context,
-        widthFraction: 0.91,
-        padding: EdgeInsets.all(context.widthPct(0.045)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Professional Profile',
-              style: AppTextStyles.titleMedium.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-                fontSize: context.respFont(15),
-              ),
+      middleSection: Builder(
+        builder: (context) {
+          final controller = context.watch<UserController>();
+          final categoriesText = controller.userCategories.isNotEmpty
+              ? controller.userCategories.join(', ')
+              : 'All Open Broadcast Categories';
+          final verificationText = controller.user.isVerified
+              ? 'Verified Service Partner'
+              : 'Pending Admin Verification';
+          final ratingText = controller.user.reviewCount > 0
+              ? '${controller.user.rating.toStringAsFixed(1)} ★ (${controller.user.reviewCount} reviews)'
+              : 'No customer reviews yet';
+
+          return UiHelper.customCard(
+            context: context,
+            widthFraction: 0.91,
+            padding: EdgeInsets.all(context.widthPct(0.045)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Professional Profile',
+                  style: AppTextStyles.titleMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                    fontSize: context.respFont(15),
+                  ),
+                ),
+                UiHelper.verticalSpace(context, 0.015),
+                UiHelper.profileDetailRow(
+                  context,
+                  icon: Icons.category_outlined,
+                  label: 'Assigned Categories',
+                  value: categoriesText,
+                ),
+                const Divider(height: 20, color: AppColors.border),
+                UiHelper.profileDetailRow(
+                  context,
+                  icon: Icons.verified_user_outlined,
+                  label: 'Verification Status',
+                  value: verificationText,
+                ),
+                const Divider(height: 20, color: AppColors.border),
+                UiHelper.profileDetailRow(
+                  context,
+                  icon: Icons.star_outline_rounded,
+                  label: 'Customer Rating',
+                  value: ratingText,
+                ),
+              ],
             ),
-            UiHelper.verticalSpace(context, 0.015),
-            UiHelper.profileDetailRow(
-              context,
-              icon: Icons.category_outlined,
-              label: 'Primary Specialty',
-              value: 'Electrical & Smart Appliance Installation',
-            ),
-            const Divider(height: 20, color: AppColors.border),
-            UiHelper.profileDetailRow(
-              context,
-              icon: AppCurrency.icon,
-              label: 'Hourly Rate',
-              value: '${AppCurrency.symbol}450.00 / hour',
-            ),
-            const Divider(height: 20, color: AppColors.border),
-            UiHelper.profileDetailRow(
-              context,
-              icon: Icons.task_alt_rounded,
-              label: 'Completed Gigs',
-              value: '58 Tasks Successfully Delivered',
-            ),
-          ],
-        ),
+          );
+        },
       ),
       securitySectionTitle: 'Security & Legal',
       passwordTileIcon: Icons.lock_outline_rounded,
       passwordTileTitle: 'Change Password',
-      passwordTileSubtitle: 'Update your security credentials',
-      onPasswordTap: (ctx, user) {
-        UiHelper.showSnackBar(
-          ctx,
-          'Password reset email sent to ${user.email}',
-        );
+      passwordTileSubtitle: 'Send a password reset email',
+      onPasswordTap: (ctx, user) async {
+        if (user.email.trim().isEmpty) {
+          UiHelper.showSnackBar(ctx, 'No email linked to this account.', isError: true);
+          return;
+        }
+        try {
+          await user.sendPasswordResetEmail(user.email);
+          if (ctx.mounted) {
+            UiHelper.showSnackBar(
+              ctx,
+              'Password reset email sent to ${user.email}',
+            );
+          }
+        } catch (e) {
+          if (ctx.mounted) {
+            UiHelper.showSnackBar(
+              ctx,
+              e.toString().replaceAll('Exception:', '').trim(),
+              isError: true,
+            );
+          }
+        }
       },
       policyTileIcon: Icons.privacy_tip_outlined,
       policyTileTitle: 'Provider Terms & Privacy',

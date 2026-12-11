@@ -70,9 +70,26 @@ class ProfileView extends StatelessWidget {
       securitySectionTitle: 'Security & Settings',
       passwordTileIcon: Icons.lock_outline_rounded,
       passwordTileTitle: 'Change Password',
-      passwordTileSubtitle: 'Update your security credentials',
-      onPasswordTap: (ctx, _) {
-        UiHelper.showSnackBar(ctx, 'Password reset link sent to your email.');
+      passwordTileSubtitle: 'Send a password reset email',
+      onPasswordTap: (ctx, user) async {
+        if (user.email.trim().isEmpty) {
+          UiHelper.showSnackBar(ctx, 'No email linked to this account.', isError: true);
+          return;
+        }
+        try {
+          await user.sendPasswordResetEmail(user.email);
+          if (ctx.mounted) {
+            UiHelper.showSnackBar(ctx, 'Password reset link sent to ${user.email}.');
+          }
+        } catch (e) {
+          if (ctx.mounted) {
+            UiHelper.showSnackBar(
+              ctx,
+              e.toString().replaceAll('Exception:', '').trim(),
+              isError: true,
+            );
+          }
+        }
       },
       policyTileIcon: Icons.privacy_tip_outlined,
       policyTileTitle: 'Terms & Privacy',

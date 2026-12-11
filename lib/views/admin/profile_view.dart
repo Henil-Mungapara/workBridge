@@ -113,12 +113,29 @@ class AdminProfileView extends StatelessWidget {
       securitySectionTitle: 'Security & Operations',
       passwordTileIcon: Icons.lock_reset_rounded,
       passwordTileTitle: 'Reset Admin Password',
-      passwordTileSubtitle: 'Send secure recovery credentials',
-      onPasswordTap: (ctx, user) {
-        UiHelper.showSnackBar(
-          ctx,
-          'Administrative password reset token dispatched to ${user.email}',
-        );
+      passwordTileSubtitle: 'Send a password reset email',
+      onPasswordTap: (ctx, user) async {
+        if (user.email.trim().isEmpty) {
+          UiHelper.showSnackBar(ctx, 'No email linked to this account.', isError: true);
+          return;
+        }
+        try {
+          await user.sendPasswordResetEmail(user.email);
+          if (ctx.mounted) {
+            UiHelper.showSnackBar(
+              ctx,
+              'Administrative password reset email sent to ${user.email}',
+            );
+          }
+        } catch (e) {
+          if (ctx.mounted) {
+            UiHelper.showSnackBar(
+              ctx,
+              e.toString().replaceAll('Exception:', '').trim(),
+              isError: true,
+            );
+          }
+        }
       },
       policyTileIcon: Icons.policy_outlined,
       policyTileTitle: 'Platform Compliance & Terms',

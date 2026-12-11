@@ -128,6 +128,7 @@ void showAdminProviderDetailsDialog({
                 color: provider.isVerified ? AppColors.success : Colors.amber.shade900,
               ),
             ),
+          ),
           ],
         ),
       ),
@@ -159,10 +160,11 @@ void showAdminAssignCategoryDialog({
   required AdminProviderItem provider,
   required Future<void> Function(String uid, String category) onSaveCategory,
 }) {
-  String selectedCategory = provider.categories.isNotEmpty
-      ? provider.categories.first
-      : (ServiceCategory.findByNameOrTrade(provider.trade)?.name ??
-          ServiceCategory.all8Categories.first.name);
+  String selectedCategory = (provider.categories.isNotEmpty
+          ? ServiceCategory.findByNameOrTrade(provider.categories.first)?.name
+          : null) ??
+      ServiceCategory.findByNameOrTrade(provider.trade)?.name ??
+      ServiceCategory.all8Categories.first.name;
 
   showDialog(
     context: context,
@@ -312,9 +314,13 @@ void showAdminCategoryOverviewDialog({
                 ),
               ],
             ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ListView.separated(
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.55,
+              ),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: ServiceCategory.all8Categories.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
@@ -384,6 +390,7 @@ void showAdminCategoryOverviewDialog({
                 },
               ),
             ),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(),
@@ -412,11 +419,21 @@ void showAdminFixRoleDialog({
           children: [
             Icon(Icons.shield_outlined, color: AppColors.error),
             SizedBox(width: 8),
-            Text('Unrecognized Roles', style: TextStyle(fontWeight: FontWeight.w800)),
+            Expanded(
+              child: Text(
+                'Unrecognized Roles',
+                style: TextStyle(fontWeight: FontWeight.w800),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
-        content: SizedBox(
-          width: double.maxFinite,
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(dialogCtx).size.height * 0.50,
+          ),
+          child: SizedBox(
+            width: double.maxFinite,
           child: unassignedRoleUsers.isEmpty
               ? const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
@@ -460,6 +477,7 @@ void showAdminFixRoleDialog({
                     );
                   },
                 ),
+          ),
         ),
         actions: [
           TextButton(
@@ -509,115 +527,120 @@ void showAdminChangeRoleDialog({
                 ),
               ],
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: AppTextStyles.titleSmall.copyWith(fontWeight: FontWeight.bold),
-                ),
-                if (email != null && email.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    email,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
+                    name,
+                    style: AppTextStyles.titleSmall.copyWith(fontWeight: FontWeight.bold),
                   ),
-                ],
-                const SizedBox(height: 16),
-                Text(
-                  'Select Assigned Role',
-                  style: AppTextStyles.labelMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedRole,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
-                    ),
-                    filled: true,
-                    fillColor: AppColors.card,
-                  ),
-                  dropdownColor: AppColors.card,
-                  items: const [
-                    DropdownMenuItem(
-                      value: AppRoles.customer,
-                      child: Row(
-                        children: [
-                          Icon(Icons.person_rounded, size: 18, color: AppColors.primary),
-                          SizedBox(width: 8),
-                          Text('Customer'),
-                        ],
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: AppRoles.serviceProvider,
-                      child: Row(
-                        children: [
-                          Icon(Icons.handyman_rounded, size: 18, color: AppColors.accent),
-                          SizedBox(width: 8),
-                          Text('Service Provider'),
-                        ],
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: AppRoles.admin,
-                      child: Row(
-                        children: [
-                          Icon(Icons.shield_rounded, size: 18, color: Color(0xFF0047AB)),
-                          SizedBox(width: 8),
-                          Text('Admin'),
-                        ],
-                      ),
+                  if (email != null && email.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      email,
+                      style: AppTextStyles.caption.copyWith(color: AppColors.secondaryText),
                     ),
                   ],
-                  onChanged: (val) {
-                    if (val != null) {
-                      setModalState(() => selectedRole = val);
-                    }
-                  },
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.amber.shade400.withValues(alpha: 0.5)),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Select Assigned Role',
+                    style: AppTextStyles.labelMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline_rounded, size: 18, color: Colors.amber.shade900),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          "Updating role will immediately close the user's active session and redirect them to the login page on their device.",
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: Colors.amber.shade900,
-                            height: 1.3,
-                          ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedRole,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+                      ),
+                      filled: true,
+                      fillColor: AppColors.card,
+                    ),
+                    dropdownColor: AppColors.card,
+                    items: const [
+                      DropdownMenuItem(
+                        value: AppRoles.customer,
+                        child: Row(
+                          children: [
+                            Icon(Icons.person_rounded, size: 18, color: AppColors.primary),
+                            SizedBox(width: 8),
+                            Flexible(child: Text('Customer', overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: AppRoles.serviceProvider,
+                        child: Row(
+                          children: [
+                            Icon(Icons.handyman_rounded, size: 18, color: AppColors.accent),
+                            SizedBox(width: 8),
+                            Flexible(
+                              child: Text('Service Provider', overflow: TextOverflow.ellipsis),
+                            ),
+                          ],
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: AppRoles.admin,
+                        child: Row(
+                          children: [
+                            Icon(Icons.shield_rounded, size: 18, color: Color(0xFF0047AB)),
+                            SizedBox(width: 8),
+                            Flexible(child: Text('Admin', overflow: TextOverflow.ellipsis)),
+                          ],
                         ),
                       ),
                     ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setModalState(() => selectedRole = val);
+                      }
+                    },
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.amber.shade400.withValues(alpha: 0.5)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 18, color: Colors.amber.shade900),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "Updating role will immediately close the user's active session and redirect them to the login page on their device.",
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.amber.shade900,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             actions: [
               TextButton(
